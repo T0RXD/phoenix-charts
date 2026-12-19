@@ -31,6 +31,16 @@ npm run build
 npm run preview
 ```
 
+## OpenBar upstream integration
+
+Phoenix Charts now tracks [OpenBar](https://github.com/margbug01/OpenBar) as an optional native analysis companion and technical reference. OpenBar is MIT-licensed, written in Go + MyGo, and targets native desktop operating systems; it is not a React/browser charting package that can be embedded directly in this Vite app.
+
+The upstream project exposes an opt-in local HTTP/MCP API on `127.0.0.1:19836` for chart state, OHLCV bars, snapshots, drawings, alerts and notes. Its API guard rejects requests carrying a browser `Origin` header. Therefore a hosted Phoenix web page cannot simply fetch that local API. A secure local connector / MCP client and a supported Chromebook runtime must be validated before enabling data exchange.
+
+**Integration decision:** retain Phoenix Charts as the browser-first product; use OpenBar as a separately installed optional companion where the user's OS supports it. Do not bundle OpenBar's desktop source into the React build or imply that it supplies live broker execution. OpenBar itself documents analysis-only behavior and no live brokerage orders.
+
+See [the OpenBar integration notes](integrations/openbar/README.md). Preserve the upstream MIT copyright and license notice if any OpenBar source is later copied or adapted.
+
 ## Planned architecture
 
 1. **Web terminal:** charting, watchlists, indicators and drawing tools.
@@ -52,7 +62,7 @@ npm run preview
 
 ## Roadmap
 
-- [ ] Validate chart UI and responsive behavior.
+- [ ] Validate chart UI and responsive behavior.\n- [ ] Design and test a secure OpenBar local connector (MCP/HTTP) on a supported Chromebook/Linux environment.
 - [ ] Define market-data provider interface and data contracts.
 - [ ] Verify NYS Markets MT5 access method and permitted integration.
 - [ ] Implement secure Python bridge and read-only account sync.
