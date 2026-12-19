@@ -1,6 +1,6 @@
 # Phoenix + Wickline — Coolify Migration & Implementation Plan
 
-**Status:** proposed implementation plan; no infrastructure has been provisioned and no service has been deployed.  
+**Status:** Docker/Compose deployment scaffold committed; VPS provisioning, Coolify connection, secrets, DNS and live deployment are still pending.  
 **Target platform:** self-hosted Coolify on a Linux VPS.  
 **Repository baseline:** `feat/live-multi-market-data` at `51c772b26f1ef5db8e66da89db09e0cc0a81ac86`.  
 **Decision:** migrate Phoenix hosting and backend workloads to Coolify; Wickline is part of the initial infrastructure scope.
@@ -120,8 +120,8 @@ Do not create DNS records until the domain and VPS IP are known.
 **Exit criteria:** Coolify is reachable securely, TLS works, a test container deploys, and backup/restore is demonstrated.
 
 ### Phase 2 — Containerize and deploy Phoenix Web
-- [ ] Add a production Dockerfile for the Vite frontend.
-- [ ] Add Nginx SPA routing and static asset caching.
+- [x] Add a production Dockerfile for the Vite frontend (test gate + Vite build + Nginx runtime).
+- [x] Add Nginx SPA routing, static asset caching and same-origin `/api/` reverse proxy.
 - [ ] Add container health check and deployment documentation.
 - [ ] Configure Coolify build steps to run locked dependency installation, available tests and the production build; verify a failing check blocks deployment.
 - [ ] Deploy to a staging hostname through Coolify's Git-triggered deployment and run browser smoke tests on desktop and mobile.
@@ -131,7 +131,7 @@ Do not create DNS records until the domain and VPS IP are known.
 
 ### Phase 3 — Migrate Vercel API routes to Phoenix API
 - [ ] Refactor Bitunix and MT5 route logic into framework-neutral handlers.
-- [ ] Add persistent Node API entrypoint and Dockerfile.
+- [x] Add persistent Node API entrypoint and Dockerfile wrapping the existing read-only market-data handlers.
 - [ ] Add health/readiness, timeouts, rate limits, CORS allowlist and structured error handling.
 - [ ] Configure server-side environment variables in Coolify.
 - [ ] Test Bitunix ticker, pairs and candles endpoints against live public API.
@@ -142,9 +142,9 @@ Do not create DNS records until the domain and VPS IP are known.
 **Exit criteria:** all required Phoenix API endpoints work through Coolify; Vercel is no longer on the request path.
 
 ### Phase 4 — Wickline service
-- [ ] Create/maintain a Phoenix fork pinned to a reviewed upstream commit.
+- [x] Add a reproducible Wickline Docker build pinned to reviewed upstream commit `1c5196f7d37ce467fe39d85bf8ddf528e0e97e0d`; creating a Phoenix-owned fork remains a follow-up.
 - [ ] Audit dependencies, scripts, CSP, network destinations, server routes and license notices.
-- [ ] Add production Dockerfile and Coolify deployment configuration.
+- [x] Add production Dockerfile and Compose service configuration for Coolify.
 - [ ] Set server bind host to `0.0.0.0` and use Coolify's assigned port.
 - [ ] Confirm the actual health endpoint before adding a health check.
 - [ ] Deploy to a staging subdomain through Coolify's native Git integration, initially standalone.
@@ -252,10 +252,16 @@ The migration is complete only when:
 
 ---
 
+## Initial deployment scaffold status
+
+Committed in this branch: `Dockerfile`, `Dockerfile.api`, `Dockerfile.wickline`, `docker-compose.coolify.yml`, `deploy/nginx/phoenix.conf`, `server/index.mjs`, `.dockerignore`, `.env.coolify.example` and `docs/COOLIFY-DEPLOYMENT.md`. Phoenix Web runs the existing test suite before building the production bundle. Phoenix API exposes `/health`, `/ready`, `/api/markets/bitunix` and `/api/markets/mt5`; Nginx proxies `/api/` to it on the private Compose network. Wickline is pinned to the upstream commit above and its verified `/api/health` endpoint is used by the container health check.
+
+The Compose stack deliberately does not publish the API port, database ports or Wickline to the public internet. Coolify must route the Phoenix domain to `phoenix-web:80`. Wickline must remain without a public domain until an authentication/access gateway is configured. PostgreSQL and Redis are not included yet because the current scaffold has no implemented persistence consumer.
+
 ## CI/CD platform decision
 
 **Selected:** Coolify-native Git integration and deployment pipeline. **Not selected for the initial scope:** Woodpecker CI, Jenkins, GitLab CI or a second orchestration server. The repository remains on GitHub; Coolify watches the configured branch and builds/deploys the services. Tests and production builds must be included in the container build/release validation, with staging smoke tests and explicit production promotion. Reassess an external CI system only if the project later requires workflows Coolify cannot safely provide.
 
 ## Implementation note
 
-This document is a roadmap, not evidence of a running Coolify host or deployed service. No VPS, DNS, secrets, broker connection, database or production deployment has been created as part of this planning commit.
+This document and the Docker/Compose files are implementation artifacts, not evidence of a running Coolify host or deployed service. No VPS, DNS, secrets, broker connection, database or production deployment has been created. Container builds and live staging acceptance remain to be run.
