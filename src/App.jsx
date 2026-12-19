@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createChart } from "openalgo-charts";
+import { createWidget } from "openalgo-charts/widget";
 import "openalgo-charts/indicators";
 import "openalgo-charts/profile";
 import {
@@ -17,18 +17,22 @@ const nav = [
 const WATCHLIST = ["XAUUSD", "NAS100", "US30", "EURUSD", "GBPUSD", "BTCUSDT", "ETHUSDT", "SOLUSDT"];
 const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1H", "4H", "1D"];
 
-function MarketChart({ symbol, timeframe, onStatus, onQuote }) {
+function MarketChart({ symbol, timeframe, onStatus, onQuote, onWidgetReady }) {
   const host = useRef(null);
   useEffect(() => {
     if (!host.current) return undefined;
     let cancelled = false;
     let firstLoad = true;
     let timer;
-    let chart;
-    let candles;
+    let widget;
     try {
-      chart = createChart(host.current);
-      candles = chart.addSeries("candlestick");
+      const widgetInterval = ({ "1H": "1h", "4H": "4h", "1D": "1d" })[timeframe] || timeframe;
+      widget = createWidget(host.current, {
+        symbol, interval: widgetInterval, chartType: "candlestick", theme: "dark",
+        topbar: false, rail: true, statusline: true, indicators: false,
+        mobile: "auto", persist: false,
+      });
+      onWidgetReady(widget);
     } catch (error) {
       onStatus({ connected: false, error: error.message || "Chart engine failed to initialize" });
       return undefined;
@@ -42,9 +46,9 @@ function MarketChart({ symbol, timeframe, onStatus, onQuote }) {
         ]);
         if (cancelled) return;
         if (!history.bars.length) throw new Error("The provider returned no historical candles");
-        candles.setData(history.bars);
+        widget.series.setData(history.bars);
         if (firstLoad) {
-          chart.fitContent();
+          widget.chart.fitContent();
           firstLoad = false;
         }
         onQuote(quote);
@@ -65,9 +69,10 @@ function MarketChart({ symbol, timeframe, onStatus, onQuote }) {
     return () => {
       cancelled = true;
       window.clearInterval(timer);
-      chart?.destroy();
+      onWidgetReady(null);
+      widget?.destroy();
     };
-  }, [symbol, timeframe, onStatus, onQuote]);
+  }, [symbol, timeframe, onStatus, onQuote, onWidgetReady]);
 
   return <div className="chart-canvas" ref={host} />;
 }
@@ -80,6 +85,7 @@ export default function App() {
   const [status, setStatus] = useState({ connected: false, error: "Waiting for market data" });
   const [quote, setQuote] = useState(null);
   const [lastRefresh, setLastRefresh] = useState(null);
+  const [chartWidget, setChartWidget] = useState(null);
   const title = active === "Chart" ? "Market workspace" : active;
   const market = MARKET_CATALOG[symbol];
 
@@ -88,6 +94,7 @@ export default function App() {
     if (next.connected) setLastRefresh(new Date().toLocaleTimeString());
   }, []);
   const handleQuote = useCallback((next) => setQuote(next), []);
+  const handleWidgetReady = useCallback((widget) => setChartWidget(widget), []);
   const connectedLabel = status.connected ? "Live market feed" : "Feed unavailable";
 
   return <div className="app-shell">
@@ -111,9 +118,9 @@ export default function App() {
           </div>
           <div className="chart-layout">
             <div className="chart-panel">
-              <div className="chart-toolbar"><div className="chart-tabs"><button className="tab-active">Chart</button><button onClick={() => setActive("Order Flow")}>Order Flow</button><button onClick={() => setActive("Trading Journal")}>Journal</button></div><div className="tool-actions"><button className="tool-btn" title="Crosshair"><Crosshair size={16}/></button><button className="tool-btn" title="Indicators"><BarChart3 size={16}/></button><button className="tool-btn" title="Chart settings"><SlidersHorizontal size={16}/></button></div></div>
+              <div className="chart-toolbar"><div className="chart-tabs"><button className="tab-active">Chart</button><button onClick={() => setActive("Order Flow")}>Order Flow</button><button onClick={() => setActive("Trading Journal")}>Journal</button></div><div className="tool-actions"><button className="tool-btn" title="Indicators" onClick={() => chartWidget?.openIndicatorPicker()}><BarChart3 size={16}/></button><button className="tool-btn" title="Objects and drawings" onClick={() => chartWidget?.openObjects()}><Crosshair size={16}/></button><button className="tool-btn" title="Chart settings" onClick={() => chartWidget?.openSettings()}><SlidersHorizontal size={16}/></button></div></div>
               <div className="instrument-bar"><div className="timeframes">{TIMEFRAMES.map(t => <button key={t} onClick={() => setTimeframe(t)} className={timeframe === t ? "tf-active" : ""}>{t}</button>)}</div><div className="chart-indicators"><span><i className="legend-gold"/> Candles</span><span>{market?.provider === "bitunix" ? "Bitunix perpetual" : "MT5 broker feed"}</span></div></div>
-              <MarketChart key={symbol + timeframe} symbol={symbol} timeframe={timeframe} onStatus={handleStatus} onQuote={handleQuote}/>
+              <MarketChart key={symbol + timeframe} symbol={symbol} timeframe={timeframe} onStatus={handleStatus} onQuote={handleQuote} onWidgetReady={handleWidgetReady}/>
               <div className="chart-disclaimer"><span className={status.connected ? "pulse-dot online" : "pulse-dot"}/>{status.connected ? `LIVE PROVIDER DATA · ${status.volumeType || "volume"} · ${status.marketType || market?.marketType}` : `DATA NOT AVAILABLE · ${status.error || "Check provider configuration"}`}</div>
             </div>
             <aside className="right-panel"><div className="panel-title"><b>Market watch</b><button className="tool-btn"><Plus size={16}/></button></div><div className="watch-head"><span>SYMBOL</span><span>LAST</span><span>CLASS</span></div>{WATCHLIST.map(s => <button className={symbol === s ? "watch-row watch-selected" : "watch-row"} key={s} onClick={() => { setSymbol(s); setQuote(null); }}><b>{s}</b><span className="muted">{s === symbol && Number.isFinite(quote?.last) ? quote.last.toLocaleString("en-US", { maximumFractionDigits: 4 }) : "—"}</span><span className="muted">{MARKET_CATALOG[s].assetClass}</span></button>)}<div className="watch-note">Indices, metals and FX require the NYS Markets MT5 bridge. Crypto quotes use the public Bitunix futures API.</div><div className="panel-divider"/><div className="panel-title"><b>Quick tools</b></div><button className="quick-tool" onClick={() => setActive("Trading Journal")}><BookOpen size={16}/> Open trading journal <span>→</span></button><button className="quick-tool" onClick={() => setActive("Risk Manager")}><ShieldCheck size={16}/> Risk manager <span>→</span></button><button className="quick-tool" onClick={() => setActive("Strategy Lab")}><Layers3 size={16}/> Strategy lab <span>→</span></button></aside>
