@@ -15,7 +15,7 @@ export default async function handler(req, res) {
   if (!SYMBOL.test(String(symbol))) return json(res, 400, { error: "Invalid Bitunix futures symbol" });
   if (!["ticker","candles","pairs"].includes(String(action))) return json(res, 400, { error: "Unsupported action" });
   if (action === "candles" && !INTERVALS.has(String(interval))) return json(res, 400, { error: "Unsupported interval" });
-  const count = Math.max(1, Math.min(500, Number.parseInt(String(limit), 10) || 300));
+  const count = Math.max(1, Math.min(200, Number.parseInt(String(limit), 10) || 200));
   const path = action === "ticker"
     ? "/api/v1/futures/market/tickers"
     : action === "pairs"
