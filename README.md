@@ -2,6 +2,8 @@
 
 Browser-based multi-market analysis terminal for Phoenix Academy.
 
+> **Hosting direction:** Coolify is the selected target for Phoenix Web, Phoenix API and Wickline. The current branch still contains Vercel-oriented API handlers; the migration is planned, not yet deployed. See [the Coolify migration roadmap](docs/COOLIFY-MIGRATION-PLAN.md) for phases, architecture, security and acceptance criteria.
+
 ## Current implementation — v0.2.0
 
 This branch replaces the generated demo-candle chart with a real-data architecture:
@@ -45,9 +47,9 @@ npm run build
 npm run preview
 ```
 
-## Enable crypto data
+## Current API deployment (transition state)
 
-Deploy the Vite app and Vercel functions. The crypto endpoints are:
+The current Bitunix and MT5 handlers use the Vercel Functions request contract. They are not yet a persistent Coolify API service. The crypto endpoints are:
 
 - `GET /api/markets/bitunix?action=ticker&symbol=BTCUSDT`
 - `GET /api/markets/bitunix?action=candles&symbol=BTCUSDT&interval=15m&limit=500`
@@ -61,7 +63,7 @@ See [MT5 bridge setup](bridge/mt5/README.md).
 
 The bridge must run on the same Windows machine/VPS as the MetaTrader 5 terminal, with the NYS Markets account logged in and the requested symbols available in Market Watch.
 
-Set these **server-side Vercel environment variables**:
+Until Phase 3 of the Coolify migration is complete, set these **server-side Vercel environment variables** for the existing deployment:
 
 - `MT5_BRIDGE_URL`: public HTTPS base URL of the secured bridge, without a trailing slash.
 - `MT5_BRIDGE_TOKEN`: same high-entropy token configured as `PHOENIX_MT5_TOKEN` on the bridge host.
@@ -92,9 +94,11 @@ The MT5 bridge offers only `/health`, `/symbols`, `/tick` and `/bars`. It delibe
 - [ ] Implement Screener, Order Flow, Strategy Lab, Journal, Risk Manager and account sync as separate tested modules.
 - [ ] Validate market-data licensing before redistributing quotes to other Phoenix Academy users.
 
-## Deployment
+## Deployment status and target
 
-Vercel can host the web frontend and serverless API proxies. It cannot host the persistent Windows MT5 terminal. Run the bridge separately on a Windows VPS/host and keep its public endpoint behind HTTPS, firewall rules and a long random bearer token.
+**Current:** the web app and API handlers are Vercel-oriented; the MT5 terminal/bridge must run separately on a Windows host.
+
+**Target:** Coolify will host Phoenix Web, a persistent Phoenix API service and Wickline as an independent application. The Windows MT5 terminal remains outside Coolify and connects through a secured read-only bridge. Do not treat the migration as complete until the [Coolify migration roadmap](docs/COOLIFY-MIGRATION-PLAN.md) acceptance criteria pass.
 
 ## Order Flow module integration
 
