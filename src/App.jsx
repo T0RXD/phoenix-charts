@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createChart } from "openalgo-charts";
+import "openalgo-charts/indicators";
+import "openalgo-charts/profile";
 import {
   Activity, BarChart3, BookOpen, CandlestickChart, ChevronDown, CircleHelp,
   Crosshair, Layers3, Menu, Plus, Search, Settings2, ShieldCheck,
