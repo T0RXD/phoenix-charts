@@ -27,7 +27,7 @@ function json(res, status, body) {
 }
 
 function rateLimit(req, res) {
-  const key = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
+  const key = req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
   const current = windows.get(key);
   if (!current || now - current.startedAt >= WINDOW_MS) {
@@ -62,7 +62,9 @@ function makeVercelResponse(res) {
   return {
     set statusCode(value) { res.statusCode = value; },
     setHeader(name, value) { res.setHeader(name, value); },
-    end(body) { res.end(body); }
+    get headersSent() { return res.headersSent; },
+    end(body) { res.end(body); },
+    destroy() { res.destroy(); }
   };
 }
 
