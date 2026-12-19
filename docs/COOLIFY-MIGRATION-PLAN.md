@@ -8,7 +8,7 @@
 ## 1. Goals and non-goals
 
 ### Goals
-- Make Coolify the primary deployment control plane for Phoenix web, APIs and Wickline.
+- Use Coolify as the single deployment and operations control plane for Phoenix web, APIs and Wickline, using its native Git repository integration, builds, deployments, domains, TLS and service management.
 - Remove the production dependency on Vercel Functions by migrating the existing market-data routes to a persistent backend service.
 - Run Wickline as an independently deployable application, preferably from a maintained Phoenix fork pinned to a reviewed upstream commit.
 - Preserve the existing read-only market-data boundaries and clearly label provider, venue and volume semantics.
@@ -45,6 +45,14 @@
 Do not create DNS records until the domain and VPS IP are known.
 
 ## 3. Deployment model
+
+### Coolify-native CI/CD decision
+- Do not add Woodpecker, Jenkins, GitLab CI or another CI server in the initial scope. Coolify is the chosen platform for Git-triggered builds and deployments.
+- Connect the Phoenix GitHub repository to Coolify using its supported GitHub source integration/webhook, and deploy the selected feature/release branch explicitly. Do not deploy `main` until the project owner approves the merge and release.
+- Use Dockerfiles (or Docker Compose for the multi-service stack) as the reproducible build/deployment contract. Configure automatic deployments only for the intended branch and environment.
+- Put deterministic validation in the build pipeline: dependency installation from lockfiles, unit tests, lint/type checks where configured, and production build. A failed build must prevent rollout. Add a staging environment and post-deploy smoke checks before promoting production.
+- Use Coolify deployment logs, health checks, redeploy/rollback controls and resource monitoring for operations. Keep a documented manual release approval for production cutover.
+- Important distinction: Coolify's native Git deployment/build workflow is not a full replacement for every GitHub Actions feature (for example, arbitrary matrix jobs, extensive artifact workflows or advanced test orchestration). If Phoenix later needs those, add a separate CI runner only for that demonstrated gap; do not introduce one now.
 
 ### Phoenix Web
 - Build the existing Vite app in a multi-stage Docker build.
@@ -103,6 +111,7 @@ Do not create DNS records until the domain and VPS IP are known.
 ### Phase 1 — Coolify foundation
 - [ ] Provision a clean supported Linux server and install Coolify using its official installation process.
 - [ ] Secure the Coolify admin panel (strong authentication, restricted access, SSH key-based administration).
+- [ ] Connect the GitHub repository to Coolify using its native source integration and configure a webhook/automatic deployment for the selected staging branch.
 - [ ] Configure DNS, HTTP/HTTPS ingress and automatic TLS.
 - [ ] Configure firewall: expose only required SSH and web ingress ports; keep database/cache ports private.
 - [ ] Configure off-host backup destination and test restore procedure.
@@ -114,7 +123,8 @@ Do not create DNS records until the domain and VPS IP are known.
 - [ ] Add a production Dockerfile for the Vite frontend.
 - [ ] Add Nginx SPA routing and static asset caching.
 - [ ] Add container health check and deployment documentation.
-- [ ] Deploy to a staging hostname and run browser smoke tests on desktop and mobile.
+- [ ] Configure Coolify build steps to run locked dependency installation, available tests and the production build; verify a failing check blocks deployment.
+- [ ] Deploy to a staging hostname through Coolify's Git-triggered deployment and run browser smoke tests on desktop and mobile.
 - [ ] Verify no secrets are present in built assets.
 
 **Exit criteria:** Phoenix UI loads over HTTPS from Coolify and passes build plus browser smoke tests.
@@ -127,7 +137,7 @@ Do not create DNS records until the domain and VPS IP are known.
 - [ ] Test Bitunix ticker, pairs and candles endpoints against live public API.
 - [ ] Test MT5 proxy with a non-production bridge token and verify unauthorized requests fail.
 - [ ] Update Phoenix frontend API base URL and remove reliance on Vercel route paths.
-- [ ] Run contract tests and end-to-end smoke tests.
+- [ ] Run contract tests during the Coolify build/release validation and end-to-end smoke tests after staging deployment.
 
 **Exit criteria:** all required Phoenix API endpoints work through Coolify; Vercel is no longer on the request path.
 
@@ -137,7 +147,7 @@ Do not create DNS records until the domain and VPS IP are known.
 - [ ] Add production Dockerfile and Coolify deployment configuration.
 - [ ] Set server bind host to `0.0.0.0` and use Coolify's assigned port.
 - [ ] Confirm the actual health endpoint before adding a health check.
-- [ ] Deploy to a staging subdomain, initially standalone.
+- [ ] Deploy to a staging subdomain through Coolify's native Git integration, initially standalone.
 - [ ] Test chart rendering, provider connections, reconnect behavior, server streaming and browser persistence.
 - [ ] Add authentication/access control before public release.
 - [ ] Add a Phoenix navigation link only after the standalone service passes acceptance.
@@ -231,7 +241,7 @@ Values below are names/placeholders only. Real values must be entered directly i
 ## 10. Definition of done
 
 The migration is complete only when:
-- Phoenix Web, Phoenix API and Wickline deploy from Git through Coolify.
+- Phoenix Web, Phoenix API and Wickline deploy from their intended Git branches through Coolify's native Git integration, with build validation and health checks.
 - The frontend no longer depends on Vercel Functions.
 - Bitunix and MT5 read-only flows pass live end-to-end verification.
 - Wickline is separately deployed, access-controlled and passes its provider/streaming smoke tests.
@@ -241,6 +251,10 @@ The migration is complete only when:
 - Production DNS is cut over and the rollback window is closed with explicit approval.
 
 ---
+
+## CI/CD platform decision
+
+**Selected:** Coolify-native Git integration and deployment pipeline. **Not selected for the initial scope:** Woodpecker CI, Jenkins, GitLab CI or a second orchestration server. The repository remains on GitHub; Coolify watches the configured branch and builds/deploys the services. Tests and production builds must be included in the container build/release validation, with staging smoke tests and explicit production promotion. Reassess an external CI system only if the project later requires workflows Coolify cannot safely provide.
 
 ## Implementation note
 
