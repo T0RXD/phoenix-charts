@@ -29,7 +29,7 @@ function MarketChart({ symbol, timeframe, onStatus, onQuote, onWidgetReady }) {
       const widgetInterval = ({ "1H": "1h", "4H": "4h", "1D": "1d" })[timeframe] || timeframe;
       widget = createWidget(host.current, {
         symbol, interval: widgetInterval, chartType: "candlestick", theme: "dark",
-        topbar: false, rail: true, statusline: true, indicators: false,
+        topbar: false, rail: true, statusline: true, indicators: true,
         mobile: "auto", persist: false,
       });
       onWidgetReady(widget);
