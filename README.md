@@ -1,19 +1,37 @@
 # PHOENIX CHARTS
 
-Browser-based trading workspace for Phoenix Academy. The project is designed to run on desktop and Chromebook browsers.
+Browser-based multi-market analysis terminal for Phoenix Academy.
 
-## Current status — v0.1.0
+> **Hosting direction:** Coolify is the selected target for Phoenix Web, Phoenix API and Wickline. The current branch still contains Vercel-oriented API handlers; the migration is planned, not yet deployed. See [the Coolify migration roadmap](docs/COOLIFY-MIGRATION-PLAN.md) for phases, architecture, security and acceptance criteria.
 
-This is the initial application scaffold:
-- React + Vite frontend.
-- Lightweight Charts candlestick visualization.
-- Responsive dark interface with Phoenix Academy visual identity.
-- Initial workspace navigation for Chart, Order Flow, Screener, Trading Journal, Strategy Lab, Risk Manager, Accounts and Settings.
-- Clear disconnected states for broker and market-data integrations.
+## Current implementation — v0.2.0
 
-**Important:** the candlesticks currently use generated illustrative demo data. They are not live quotes, historical market data, or a trading signal. No broker is connected and no orders can be placed.
+This branch replaces the generated demo-candle chart with a real-data architecture:
 
-## Run locally
+- **Chart engine:** [OpenAlgo Charts 2.7.5](https://github.com/marketcalls/openalgo-charts), installed as an npm dependency under Apache-2.0.
+- **Crypto market data:** read-only public Bitunix USDT perpetual futures API through a same-origin Vercel function. No API key is required for public tickers and klines.
+- **Metals, indices and FX:** read-only MetaTrader 5 bridge for a logged-in broker terminal. The bridge is designed for a Windows VPS/host where MT5 is installed.
+- **Market catalogue:** XAUUSD, NAS100, US30, major FX pairs, BTCUSDT, ETHUSDT, SOLUSDT and XRPUSDT.
+- **Data integrity:** chart candles are never generated locally. If a provider is unavailable or a symbol is unsupported, the UI shows a disconnected/error state instead of substituting demo prices.
+- **Security:** MT5 credentials stay in the MT5 terminal. The bridge uses a bearer token and exposes read-only health, symbols, tick and bar endpoints. No order-placement endpoint exists.
+
+**Important status:** the code and provider adapters are committed on the `feat/live-multi-market-data` branch. The Bitunix public feed can be used after deployment. The MT5 feed remains inactive until a Windows MT5 terminal is running, broker symbol names are verified, the bridge is deployed behind HTTPS and its two server-side environment variables are configured. No live connection or end-to-end test has been claimed yet.
+
+## Market coverage and data semantics
+
+| Instruments | Provider | Data |
+|---|---|---|
+| XAUUSD | NYS Markets MT5 terminal | Broker bid/ask/last and OHLC bars; bar volume is MT5 tick volume |
+| NAS100 | NYS Markets MT5 terminal | Broker CFD quote and OHLC bars; symbol alias may need mapping |
+| US30 | NYS Markets MT5 terminal | Broker CFD quote and OHLC bars; symbol alias may need mapping |
+| Forex | NYS Markets MT5 terminal | Broker quote and OHLC bars |
+| Crypto | Bitunix Futures public API | USDT perpetual futures ticker and OHLC bars |
+
+The exact NASDAQ/US30 symbol names are broker-specific. The bridge defaults to `NAS100` and `US30`, but these must be checked in the NYS Markets MT5 Market Watch and overridden in the bridge environment if necessary.
+
+MT5 CFD tick volume is not centralized exchange volume. Bitunix perpetual-futures volume is specific to Bitunix and must not be represented as consolidated crypto-market volume. The current UI does not yet expose genuine Time & Sales, full depth, or a validated footprint feed. Those require a separate trades/order-book ingestion and reconciliation stage.
+
+## Run the web app
 
 Requirements: Node.js 20+ and npm.
 
@@ -22,8 +40,6 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite.
-
 Production build:
 
 ```bash
@@ -31,46 +47,84 @@ npm run build
 npm run preview
 ```
 
-## OpenBar upstream integration
+## Current API deployment (transition state)
 
-Phoenix Charts now tracks [OpenBar](https://github.com/margbug01/OpenBar) as an optional native analysis companion and technical reference. OpenBar is MIT-licensed, written in Go + MyGo, and targets native desktop operating systems; it is not a React/browser charting package that can be embedded directly in this Vite app.
+The current Bitunix and MT5 handlers use the Vercel Functions request contract. They are not yet a persistent Coolify API service. The crypto endpoints are:
 
-The upstream project exposes an opt-in local HTTP/MCP API on `127.0.0.1:19836` for chart state, OHLCV bars, snapshots, drawings, alerts and notes. Its API guard rejects requests carrying a browser `Origin` header. Therefore a hosted Phoenix web page cannot simply fetch that local API. A secure local connector / MCP client and a supported Chromebook runtime must be validated before enabling data exchange.
+- `GET /api/markets/bitunix?action=ticker&symbol=BTCUSDT`
+- `GET /api/markets/bitunix?action=candles&symbol=BTCUSDT&interval=15m&limit=500`
+- `GET /api/markets/bitunix?action=pairs`
 
-**Integration decision:** retain Phoenix Charts as the browser-first product; use OpenBar as a separately installed optional companion where the user's OS supports it. Do not bundle OpenBar's desktop source into the React build or imply that it supplies live broker execution. OpenBar itself documents analysis-only behavior and no live brokerage orders.
+Only public read endpoints are used. The current catalogue uses Bitunix USDT perpetual symbols.
 
-See [the OpenBar integration notes](integrations/openbar/README.md). Preserve the upstream MIT copyright and license notice if any OpenBar source is later copied or adapted.
+## Enable XAUUSD, NAS100, US30 and Forex via MT5
 
-## Planned architecture
+See [MT5 bridge setup](bridge/mt5/README.md).
 
-1. **Web terminal:** charting, watchlists, indicators and drawing tools.
-2. **Market data adapters:** provider-specific quote and candle ingestion, with timestamps and source metadata.
-3. **Order Flow:** footprint, DOM, heatmap, time & sales, CVD, volume profile and imbalance analysis, only where the selected feed supplies the required data.
-4. **Account adapters:** start with a verified MT5 bridge for the user's NYS Markets account; add other supported account connections independently.
-5. **Trading journal:** account-isolated trade history plus a consolidated journal, screenshots, tags, notes and performance statistics.
-6. **Risk engine:** configurable account rules and pre-trade checks. Never assume prop-firm limits; load and verify each account's actual rules.
-7. **Backend:** Python service for MT5 connectivity, ingestion and risk services. A browser on Chromebook cannot host the Windows MT5 terminal itself; a separately hosted compatible MT5 terminal/bridge may be required.
-8. **Deployment:** frontend can be deployed to Vercel; persistent Python services and MT5 connectivity require a suitable separate runtime.
+The bridge must run on the same Windows machine/VPS as the MetaTrader 5 terminal, with the NYS Markets account logged in and the requested symbols available in Market Watch.
 
-## Engineering principles
+Until Phase 3 of the Coolify migration is complete, set these **server-side Vercel environment variables** for the existing deployment:
 
-- No fabricated prices, order-book depth, broker connectivity or account rules.
-- Show data source, connection state and freshness.
-- Keep demo data visibly labelled.
-- Begin with read-only data and manual trade journaling. Execution/automation must be separately validated against broker and prop-firm terms before use.
-- Keep credentials out of the frontend and Git history; use server-side secrets.
+- `MT5_BRIDGE_URL`: public HTTPS base URL of the secured bridge, without a trailing slash.
+- `MT5_BRIDGE_TOKEN`: same high-entropy token configured as `PHOENIX_MT5_TOKEN` on the bridge host.
 
-## Roadmap
+Never use `VITE_` prefixes for the bridge token. Never commit real credentials or tokens.
 
-- [ ] Validate chart UI and responsive behavior.\n- [ ] Design and test a secure OpenBar local connector (MCP/HTTP) on a supported Chromebook/Linux environment.
-- [ ] Define market-data provider interface and data contracts.
-- [ ] Verify NYS Markets MT5 access method and permitted integration.
-- [ ] Implement secure Python bridge and read-only account sync.
-- [ ] Build journal schema and account-level performance.
-- [ ] Research and implement Order Flow using a feed with genuine tick/depth data.
-- [ ] Add SNIPER RXD study tools and rule-based risk checks.
-- [ ] Add automated tests, CI and deployment configuration.
+## API routes
 
-## License
+- `/api/markets/bitunix`: public read-only Bitunix Futures proxy.
+- `/api/markets/mt5`: authenticated server-side proxy to the MT5 bridge.
 
-Not yet selected.
+The MT5 bridge offers only `/health`, `/symbols`, `/tick` and `/bars`. It deliberately has no trade execution endpoint.
+
+## Upstream components and attribution
+
+- [OpenAlgo Charts](https://github.com/marketcalls/openalgo-charts) — Apache License 2.0. The npm package is used as a dependency; upstream source is not copied into this repository.
+- [OpenBar](https://github.com/margbug01/OpenBar) — optional native analysis companion, not bundled into the web build.
+- [Bitunix Scanner](https://github.com/T0RXD/bitunix-scanner-paper) — source project for existing scanner and order-flow research. This branch connects the public Bitunix futures market-data API; it does not import the scanner's trading bot or enable real orders.
+
+## Still required before calling the platform production-ready
+
+- [ ] Configure and verify a running NYS Markets MT5 terminal and its exact broker symbols.
+- [ ] Deploy the MT5 bridge on a secured Windows VPS/host with HTTPS.
+- [ ] Configure Vercel environment variables and verify end-to-end MT5 quotes/bars.
+- [ ] Run the production build and browser smoke tests against the deployed branch.
+- [ ] Add robust WebSocket trade/depth ingestion for true crypto footprint and order flow.
+- [ ] Add a provider with genuine tick/depth data for any CFD instruments where the broker exposes it.
+- [ ] Implement Screener, Order Flow, Strategy Lab, Journal, Risk Manager and account sync as separate tested modules.
+- [ ] Validate market-data licensing before redistributing quotes to other Phoenix Academy users.
+
+## Deployment status and target
+
+**Current:** the web app and API handlers are Vercel-oriented; the MT5 terminal/bridge must run separately on a Windows host.
+
+**Target:** Coolify will host Phoenix Web, a persistent Phoenix API service and Wickline as an independent application. The Windows MT5 terminal remains outside Coolify and connects through a secured read-only bridge. Do not treat the migration as complete until the [Coolify migration roadmap](docs/COOLIFY-MIGRATION-PLAN.md) acceptance criteria pass.
+
+## Order Flow module integration
+
+The Phoenix workspace now exposes **Order Flow** as an embedded upstream terminal at `https://order-flow.zadescoxp.com/`. This is a remote integration, not a copied or forked build of the upstream source. The standalone link is provided as a fallback if the upstream host disallows framing.
+
+Upstream source: [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)  
+Pinned upstream release reviewed: **v2.8.0**, commit `d65197f1289ac7e05703a6774fb2d1674d2d5426`.  
+License: Apache-2.0.
+
+The upstream terminal provides a normalized order-flow engine, live exchange adapters, footprint Bid × Ask / Delta / Volume, session profile, VWAP, CVD, order book, OBI, Time & Sales, depth, absorption/iceberg markers, alerts, replay/recording, liquidations, open interest, funding and cross-venue views. It uses public exchange feeds through Siebly SDKs for crypto markets.
+
+### Important instrument and data distinctions
+
+- **Crypto:** the upstream app streams exchange-specific spot and perpetual markets across supported venues. These are not consolidated all-market volume unless the selected venue aggregate explicitly says so.
+- **Gold/silver:** the upstream app's XAU/XAG order flow is from USDT perpetual contracts on crypto venues. It is not the NYS Markets XAUUSD CFD feed.
+- **US Perp:** its US market covers listed stock/ETF and related perpetual contracts. It is not the NAS100 index CFD or US30 Dow index CFD.
+- **Forex:** the upstream app uses Finnhub/OANDA-namespace ticks. Its documentation describes a derived quote-book proxy for OBI/depth; this is not a consolidated interbank Level 2 book. It requires a Finnhub API key in the upstream app's own deployment.
+- **NYS Markets:** the embedded upstream app does not consume Phoenix's MT5 bridge. The Phoenix chart/MT5 module remains the route for broker-specific XAUUSD, NAS100, US30 and FX CFD data.
+
+The embedded terminal runs independently and does not currently share Phoenix's selected symbol, timeframe, MT5 login, Bitunix connection state, journal, scanner or risk settings. Do not interpret its order-flow values as Phoenix broker execution signals without checking the venue and contract.
+
+### Next integration stage
+
+To make the upstream engine native to Phoenix rather than remotely embedded, it must be ported into a separately versioned Next.js workspace or refactored into a framework-neutral engine package. Its Next.js session/store, adapter lifecycle, exchange SDK chunks, Finnhub configuration, styles and server routes must be integrated and tested as a unit. The current Vite application does not load the upstream TypeScript modules directly.
+
+
+## Coolify deployment
+
+The repository now includes a Docker Compose deployment scaffold for Phoenix Web, Phoenix API and Wickline. See [Coolify deployment runbook](docs/COOLIFY-DEPLOYMENT.md) and [migration plan](docs/COOLIFY-MIGRATION-PLAN.md). The stack is not deployed yet; a Linux VPS, Coolify connection, domain, secrets and MT5 Windows bridge are still required. Keep Wickline private until access control is configured.

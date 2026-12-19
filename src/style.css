@@ -4,3 +4,23 @@
 @media(max-width:1050px){.sidebar{width:215px}.content{padding:22px}.chart-layout{grid-template-columns:minmax(0,1fr) 235px}.market-strip{gap:13px}.market-meta{display:none}}
 @media(max-width:760px){.sidebar{position:fixed;z-index:10;inset:0 auto 0 0;width:260px;transform:translateX(-100%);transition:transform .2s;box-shadow:none}.sidebar.open{transform:translateX(0);box-shadow:20px 0 70px #0009}.mobile-close{display:block;margin-left:auto;background:transparent;border:0;font-size:23px;color:#9ba5b4}.mobile-menu{display:grid;place-items:center;background:transparent;border:0;color:#9ba5b4;padding:3px}.topbar{padding:0 15px;height:55px}.top-actions{gap:9px}.connection{font-size:0;padding:7px}.connection svg{width:15px;height:15px}.help-btn{display:none}.content{padding:20px 13px}.page-heading h1{font-size:21px}.page-heading p{max-width:230px;line-height:1.5}.primary-btn{font-size:0;padding:10px}.primary-btn svg{width:17px}.market-strip{flex-wrap:wrap;gap:12px}.symbol-select{min-width:130px}.market-price{padding-left:12px}.market-change{flex-basis:100%;border-top:1px solid var(--line);padding-top:9px}.chart-layout{grid-template-columns:1fr}.right-panel{display:none}.chart-canvas{height:330px}.chart-indicators{display:none}.bottom-grid{grid-template-columns:1fr}.info-card{min-height:95px}.content footer{line-height:2}.footer-right{float:none!important;display:block}.top-left{gap:8px}.breadcrumb{display:none}}
 @media(min-width:761px){.mobile-menu{display:none}}
+/* Live multi-market data states */
+.connection.connected{color:#7fc89b;border-color:#244b35;background:#12251b}
+.status-dot.online,.pulse-dot.online{background:#55c987}
+.live-pill{color:#8ed6a8;background:#14291d;border-color:#28523a}
+.chart-canvas{background:#0d1119;overflow:hidden;min-height:320px}
+.chart-disclaimer{gap:7px}
+.market-change small{max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.watch-row .muted{text-transform:uppercase;font-size:8px}
+@media(max-width:760px){.market-change small{max-width:260px}}
+
+/* Embedded upstream Phoenix Order Flow workspace */
+.orderflow-module{display:flex;flex-direction:column;gap:12px;min-height:calc(100vh - 190px)}
+.orderflow-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:1px solid var(--border,#252a35);border-radius:12px;background:var(--panel,#111722)}
+.orderflow-banner h2{font-size:20px;margin:7px 0 4px;color:#f1f3f7}
+.orderflow-banner p{font-size:12px;color:#98a2b3;margin:0}
+.orderflow-source-note{padding:10px 13px;border:1px solid #54442a;border-radius:9px;background:#211b12;color:#d6c5a3;font-size:11px;line-height:1.55}
+.orderflow-frame{display:block;width:100%;height:calc(100vh - 330px);min-height:620px;border:1px solid var(--border,#252a35);border-radius:12px;background:#090b10}
+.orderflow-attribution{font-size:10px;color:#8993a3;text-align:right}
+.orderflow-attribution a{color:#d6b66a;text-decoration:none}
+@media(max-width:760px){.orderflow-banner{align-items:flex-start;flex-direction:column}.orderflow-frame{height:calc(100vh - 390px);min-height:560px}.orderflow-attribution{text-align:left}}
