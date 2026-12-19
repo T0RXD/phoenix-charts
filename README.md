@@ -95,3 +95,27 @@ The MT5 bridge offers only `/health`, `/symbols`, `/tick` and `/bars`. It delibe
 ## Deployment
 
 Vercel can host the web frontend and serverless API proxies. It cannot host the persistent Windows MT5 terminal. Run the bridge separately on a Windows VPS/host and keep its public endpoint behind HTTPS, firewall rules and a long random bearer token.
+
+## Order Flow module integration
+
+The Phoenix workspace now exposes **Order Flow** as an embedded upstream terminal at `https://order-flow.zadescoxp.com/`. This is a remote integration, not a copied or forked build of the upstream source. The standalone link is provided as a fallback if the upstream host disallows framing.
+
+Upstream source: [zadescoxp/order-flow-screener](https://github.com/zadescoxp/order-flow-screener)  
+Pinned upstream release reviewed: **v2.8.0**, commit `d65197f1289ac7e05703a6774fb2d1674d2d5426`.  
+License: Apache-2.0.
+
+The upstream terminal provides a normalized order-flow engine, live exchange adapters, footprint Bid × Ask / Delta / Volume, session profile, VWAP, CVD, order book, OBI, Time & Sales, depth, absorption/iceberg markers, alerts, replay/recording, liquidations, open interest, funding and cross-venue views. It uses public exchange feeds through Siebly SDKs for crypto markets.
+
+### Important instrument and data distinctions
+
+- **Crypto:** the upstream app streams exchange-specific spot and perpetual markets across supported venues. These are not consolidated all-market volume unless the selected venue aggregate explicitly says so.
+- **Gold/silver:** the upstream app's XAU/XAG order flow is from USDT perpetual contracts on crypto venues. It is not the NYS Markets XAUUSD CFD feed.
+- **US Perp:** its US market covers listed stock/ETF and related perpetual contracts. It is not the NAS100 index CFD or US30 Dow index CFD.
+- **Forex:** the upstream app uses Finnhub/OANDA-namespace ticks. Its documentation describes a derived quote-book proxy for OBI/depth; this is not a consolidated interbank Level 2 book. It requires a Finnhub API key in the upstream app's own deployment.
+- **NYS Markets:** the embedded upstream app does not consume Phoenix's MT5 bridge. The Phoenix chart/MT5 module remains the route for broker-specific XAUUSD, NAS100, US30 and FX CFD data.
+
+The embedded terminal runs independently and does not currently share Phoenix's selected symbol, timeframe, MT5 login, Bitunix connection state, journal, scanner or risk settings. Do not interpret its order-flow values as Phoenix broker execution signals without checking the venue and contract.
+
+### Next integration stage
+
+To make the upstream engine native to Phoenix rather than remotely embedded, it must be ported into a separately versioned Next.js workspace or refactored into a framework-neutral engine package. Its Next.js session/store, adapter lifecycle, exchange SDK chunks, Finnhub configuration, styles and server routes must be integrated and tested as a unit. The current Vite application does not load the upstream TypeScript modules directly.
