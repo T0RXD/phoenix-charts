@@ -123,3 +123,8 @@ The embedded terminal runs independently and does not currently share Phoenix's 
 ### Next integration stage
 
 To make the upstream engine native to Phoenix rather than remotely embedded, it must be ported into a separately versioned Next.js workspace or refactored into a framework-neutral engine package. Its Next.js session/store, adapter lifecycle, exchange SDK chunks, Finnhub configuration, styles and server routes must be integrated and tested as a unit. The current Vite application does not load the upstream TypeScript modules directly.
+
+
+## Coolify deployment
+
+The repository now includes a Docker Compose deployment scaffold for Phoenix Web, Phoenix API and Wickline. See [Coolify deployment runbook](docs/COOLIFY-DEPLOYMENT.md) and [migration plan](docs/COOLIFY-MIGRATION-PLAN.md). The stack is not deployed yet; a Linux VPS, Coolify connection, domain, secrets and MT5 Windows bridge are still required. Keep Wickline private until access control is configured.
