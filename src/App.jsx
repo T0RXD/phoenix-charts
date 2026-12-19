@@ -101,7 +101,7 @@ export default function App() {
     <aside className={menuOpen ? "sidebar open" : "sidebar"}>
       <div className="brand"><div className="brand-mark">P</div><div><strong>PHOENIX</strong><small>CHARTS <span>LIVE DATA</span></small></div><button className="mobile-close" onClick={() => setMenuOpen(false)}>×</button></div>
       <button className="workspace-select"><div className="workspace-avatar">PA</div><span><b>Phoenix Academy</b><small>Personal workspace</small></span><ChevronDown size={15}/></button>
-      {nav.map(group => <div className="nav-group" key={group.section}><p>{group.section}</p>{group.items.map(([name, Icon]) => <button key={name} className={active === name ? "nav-item selected" : "nav-item"} onClick={() => { setActive(name); setMenuOpen(false); }}><Icon size={17}/><span>{name}</span>{name === "Order Flow" && <em>BETA</em>}</button>)}</div>)}
+      {nav.map(group => <div className="nav-group" key={group.section}><p>{group.section}</p>{group.items.map(([name, Icon]) => <button key={name} className={active === name ? "nav-item selected" : "nav-item"} onClick={() => { setActive(name); setMenuOpen(false); }}><Icon size={17}/><span>{name}</span>{name === "Order Flow" && <em>LIVE</em>}</button>)}</div>)}
       <div className="sidebar-bottom"><div className="status-line"><span className={status.connected ? "status-dot online" : "status-dot"}/>{status.connected ? "Market feed connected" : "Waiting for data bridge"}</div><div className="user-card"><div className="user-avatar">PA</div><span><b>Phoenix Academy</b><small>Trading workspace</small></span><Settings2 size={16}/></div></div>
     </aside>
 
