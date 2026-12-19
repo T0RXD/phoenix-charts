@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createChart } from "openalgo-charts";
 import {
   Activity, BarChart3, BookOpen, CandlestickChart, ChevronDown, CircleHelp,
@@ -81,11 +81,11 @@ export default function App() {
   const title = active === "Chart" ? "Market workspace" : active;
   const market = MARKET_CATALOG[symbol];
 
-  const handleStatus = (next) => {
+  const handleStatus = useCallback((next) => {
     setStatus(next);
     if (next.connected) setLastRefresh(new Date().toLocaleTimeString());
-  };
-  const handleQuote = (next) => setQuote(next);
+  }, []);
+  const handleQuote = useCallback((next) => setQuote(next), []);
   const connectedLabel = status.connected ? "Live market feed" : "Feed unavailable";
 
   return <div className="app-shell">
