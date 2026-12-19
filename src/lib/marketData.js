@@ -44,7 +44,7 @@ export function getProviderTimeframe(symbol, timeframe) {
   return mapped[market.provider];
 }
 
-function normalizeBars(rows, timeUnit = "milliseconds") {
+export function normalizeBars(rows, timeUnit = "milliseconds") {
   if (!Array.isArray(rows)) throw new Error("Market-data provider returned no candle array");
   return rows.map((row) => {
     const rawTime = Number(row.time ?? row.openTime ?? row.ts ?? row.timestamp);
