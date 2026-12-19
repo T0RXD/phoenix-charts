@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createChart, CandlestickSeries, ColorType } from 'lightweight-charts';
-import { Activity, BarChart3, BookOpen, CandlestickChart, ChevronDown, CircleHelp, Crosshair, Layers3, LayoutDashboard, Menu, Plus, Search, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Wallet, Wifi, WifiOff } from 'lucide-react';
+import { Activity, BarChart3, BookOpen, CandlestickChart, ChevronDown, CircleHelp, Crosshair, Layers3, LayoutDashboard, Menu, Plus, Search, Settings2, ShieldCheck, PanelsTopLeft, SlidersHorizontal, Sparkles, Wallet, Wifi, WifiOff } from 'lucide-react';
 
 const nav = [
   { section: 'WORKSPACE', items: [
@@ -10,7 +10,7 @@ const nav = [
     ['Trading Journal', BookOpen], ['Strategy Lab', Layers3], ['Risk Manager', ShieldCheck]
   ]},
   { section: 'SYSTEM', items: [
-    ['Accounts', Wallet], ['Settings', Settings2]
+    ['Accounts', Wallet], ['OpenBar', PanelsTopLeft], ['Settings', Settings2]
   ]}
 ];
 
@@ -91,7 +91,7 @@ export default function App() {
             <aside className="right-panel"><div className="panel-title"><b>Watchlist</b><button className="tool-btn" onClick={() => setWatch([...watch, 'NEW'])}><Plus size={16}/></button></div><div className="watch-head"><span>SYMBOL</span><span>LAST</span><span>CHANGE</span></div>{watch.map((s,i) => <button className={symbol === s ? 'watch-row watch-selected' : 'watch-row'} key={s+i} onClick={() => setSymbol(s)}><b>{s}</b><span className="muted">—</span><span className="muted">—</span></button>)}<div className="watch-note">Quotes appear when a market data connection is configured.</div><div className="panel-divider"/><div className="panel-title"><b>Quick tools</b></div><button className="quick-tool" onClick={() => setActive('Trading Journal')}><BookOpen size={16}/> Open trading journal <span>→</span></button><button className="quick-tool" onClick={() => setActive('Risk Manager')}><ShieldCheck size={16}/> Risk manager <span>→</span></button><button className="quick-tool" onClick={() => setActive('Strategy Lab')}><Layers3 size={16}/> Strategy lab <span>→</span></button></aside>
           </div>
           <div className="bottom-grid"><div className="info-card"><div className="card-heading"><Activity size={16}/><b>Market overview</b><span>WAITING FOR FEED</span></div><div className="empty-state">Connect a broker or market-data provider to see live market metrics.</div></div><div className="info-card"><div className="card-heading"><ShieldCheck size={16}/><b>Risk snapshot</b><span>NO ACCOUNT</span></div><div className="empty-state">Your account risk and evaluation limits will appear here after setup.</div></div><div className="info-card"><div className="card-heading"><BookOpen size={16}/><b>Trading journal</b><span>0 TRADES</span></div><div className="empty-state">Your trades, notes and performance analytics will be collected here.</div></div></div>
-        </> : <div className="module-placeholder"><div className="placeholder-icon"><Layers3 size={25}/></div><h2>{active}</h2><p>This module is included in the Phoenix Charts roadmap. Its implementation will be added after the market-data and account architecture is validated.</p><div className="module-status">MODULE SCAFFOLD · NOT CONNECTED</div><button className="secondary-btn" onClick={() => setActive('Chart')}>Return to chart</button></div>}
+        </> : active === 'OpenBar' ? <div className="module-placeholder"><div className="placeholder-icon"><PanelsTopLeft size={25}/></div><h2>OpenBar companion integration</h2><p>OpenBar is a separate native Go desktop application, not a browser component. Phoenix Charts will use it as a reference and optional analysis companion, while keeping its own Chromebook-friendly web chart engine.</p><p>Its local HTTP / MCP interface is opt-in and binds to 127.0.0.1. The upstream server rejects browser cross-origin requests, so a secure local connector or supported MCP client must be designed before Phoenix can exchange data with it.</p><div className="module-status">UPSTREAM VERIFIED · CONNECTOR NOT IMPLEMENTED</div><a className="secondary-btn" href="https://github.com/margbug01/OpenBar" target="_blank" rel="noreferrer">View OpenBar source ↗</a><button className="secondary-btn" onClick={() => setActive('Chart')}>Return to chart</button></div> : <div className="module-placeholder"><div className="placeholder-icon"><Layers3 size={25}/></div><h2>{active}</h2><p>This module is included in the Phoenix Charts roadmap. Its implementation will be added after the market-data and account architecture is validated.</p><div className="module-status">MODULE SCAFFOLD · NOT CONNECTED</div><button className="secondary-btn" onClick={() => setActive('Chart')}>Return to chart</button></div>}
         <footer>PHOENIX CHARTS <span>·</span> Built for Phoenix Academy <span>·</span> v0.1.0 <span className="footer-right">Market data: not connected</span></footer>
       </section>
     </main>
