@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --no-audit --no-fund
 COPY . .
-RUN npm run build
+RUN npm test && npm run build
 
 FROM nginx:1.27-alpine AS runtime
 COPY deploy/nginx/phoenix.conf /etc/nginx/conf.d/default.conf
