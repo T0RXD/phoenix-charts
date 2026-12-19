@@ -1,0 +1,20 @@
+# Wickline is built from a reviewed upstream commit; update the SHA deliberately.
+FROM node:22-alpine AS build
+ARG WICKLINE_REPOSITORY=https://github.com/keptaduona/wickline.git
+ARG WICKLINE_COMMIT=1c5196f7d37ce467fe39d85bf8ddf528e0e97e0d
+RUN apk add --no-cache git
+WORKDIR /src
+RUN git init . \
+ && git remote add origin "$WICKLINE_REPOSITORY" \
+ && git fetch --depth=1 origin "$WICKLINE_COMMIT" \
+ && git checkout --detach FETCH_HEAD
+RUN npm ci --omit=dev --ignore-scripts
+
+FROM node:22-alpine AS runtime
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=5173
+WORKDIR /app
+COPY --from=build --chown=node:node /src ./
+USER node
+EXPOSE 5173
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD node -e "fetch('http://127.0.0.1:5173/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["npm", "start"]
