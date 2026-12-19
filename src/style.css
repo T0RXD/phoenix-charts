@@ -4,3 +4,12 @@
 @media(max-width:1050px){.sidebar{width:215px}.content{padding:22px}.chart-layout{grid-template-columns:minmax(0,1fr) 235px}.market-strip{gap:13px}.market-meta{display:none}}
 @media(max-width:760px){.sidebar{position:fixed;z-index:10;inset:0 auto 0 0;width:260px;transform:translateX(-100%);transition:transform .2s;box-shadow:none}.sidebar.open{transform:translateX(0);box-shadow:20px 0 70px #0009}.mobile-close{display:block;margin-left:auto;background:transparent;border:0;font-size:23px;color:#9ba5b4}.mobile-menu{display:grid;place-items:center;background:transparent;border:0;color:#9ba5b4;padding:3px}.topbar{padding:0 15px;height:55px}.top-actions{gap:9px}.connection{font-size:0;padding:7px}.connection svg{width:15px;height:15px}.help-btn{display:none}.content{padding:20px 13px}.page-heading h1{font-size:21px}.page-heading p{max-width:230px;line-height:1.5}.primary-btn{font-size:0;padding:10px}.primary-btn svg{width:17px}.market-strip{flex-wrap:wrap;gap:12px}.symbol-select{min-width:130px}.market-price{padding-left:12px}.market-change{flex-basis:100%;border-top:1px solid var(--line);padding-top:9px}.chart-layout{grid-template-columns:1fr}.right-panel{display:none}.chart-canvas{height:330px}.chart-indicators{display:none}.bottom-grid{grid-template-columns:1fr}.info-card{min-height:95px}.content footer{line-height:2}.footer-right{float:none!important;display:block}.top-left{gap:8px}.breadcrumb{display:none}}
 @media(min-width:761px){.mobile-menu{display:none}}
+/* Live multi-market data states */
+.connection.connected{color:#7fc89b;border-color:#244b35;background:#12251b}
+.status-dot.online,.pulse-dot.online{background:#55c987}
+.live-pill{color:#8ed6a8;background:#14291d;border-color:#28523a}
+.chart-canvas{background:#0d1119;overflow:hidden;min-height:320px}
+.chart-disclaimer{gap:7px}
+.market-change small{max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.watch-row .muted{text-transform:uppercase;font-size:8px}
+@media(max-width:760px){.market-change small{max-width:260px}}
